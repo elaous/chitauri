@@ -11,12 +11,12 @@ any Google account.
 ## Status
 
 **Early scaffold. It cannot yet return a `pass` verdict: the pinned Google
-root list in `app/main.py` is empty, so no chain passes validation. Do not use
-it to make trust decisions.**
+root list in `app/main.py` is empty, so no chain passes validation. It MUST NOT
+be used to make trust decisions.**
 
 The attestation parsing has **not yet been validated against real device
-output**. Do not deploy this in production until it has been tested against
-real attestation certificates from real GrapheneOS devices. Details:
+output**. It MUST NOT be deployed in production until it has been tested
+against real attestation certificates from real GrapheneOS devices. Details:
 [docs/architecture.md](docs/architecture.md#implementation-status).
 
 ## Why this exists
@@ -38,7 +38,7 @@ container needs Docker.
 uv sync
 docker compose up -d postgres          # or point DATABASE_URL at your own Postgres
 uv run alembic upgrade head            # apply schema migrations
-uv run python scripts/seed_config.py   # load config/allowlist.yaml (safe to re-run)
+uv run python scripts/seed_config.py   # load config/allowlist.yaml (no keys yet; safe to re-run)
 ```
 
 ## Quick start
@@ -50,6 +50,10 @@ uv run uvicorn app.main:app --reload
 Then `POST /nonce`, and send the attestation cert chain generated with that
 nonce to `POST /verify`. Interactive API docs are at `/docs` on the running
 server.
+
+`POST /verify` takes `nonce`, `claimed_os` (e.g. `grapheneos`), and
+`cert_chain_b64`, a leaf-first list of base64 DER certs; see
+[docs/API.md](docs/API.md#post-verify).
 
 Run the tests and linter:
 

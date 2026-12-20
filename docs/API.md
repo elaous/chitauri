@@ -188,14 +188,15 @@ write, rather than silently persisting the known one.
 
 All endpoints are rate-limited per client IP via
 [slowapi](https://github.com/laurentS/slowapi) (`app/rate_limit.py`).
-Exceeding a limit returns `429 Too Many Requests`. Defaults (overridable via
-env vars, see `app/settings.py`):
+Exceeding a limit returns `429 Too Many Requests`. Each limit is set by an
+environment variable; defaults are in
+[configuration.md](configuration.md).
 
-| Endpoint(s) | Setting | Default |
-|---|---|---|
-| `POST /nonce` | `RATE_LIMIT_NONCE` | `20/minute` |
-| `POST /verify` | `RATE_LIMIT_VERIFY` | `20/minute` |
-| `POST /admin/*` (all five, shared) | `RATE_LIMIT_ADMIN` | `30/minute` |
+| Endpoint(s) | Setting |
+|---|---|
+| `POST /nonce` | `RATE_LIMIT_NONCE` |
+| `POST /verify` | `RATE_LIMIT_VERIFY` |
+| `POST /admin/*` (all five, shared) | `RATE_LIMIT_ADMIN` |
 
 `/nonce` and `/verify` are public and unauthenticated, so this is the main
 abuse control for them. `/admin/*` is already gated by `ADMIN_API_KEY`, but

@@ -31,9 +31,8 @@ The allowlist and policy live in a config store (Postgres or DynamoDB); see
    5 minutes and is held in process memory, so it does not work across
    multiple workers.
 2. The client generates an attestation key with that nonce as the challenge,
-   via Android Keystore, and sends the resulting cert chain: `POST /verify`.
-   `cert_chain_b64` elements MUST be standard-alphabet base64 with no newlines
-   or whitespace; URL-safe or line-wrapped input is rejected with 400.
+   via Android Keystore, and sends the resulting cert chain: `POST /verify`
+   (format rules in [API.md](API.md#post-verify)).
 3. The server:
    - Validates the chain signatures and that the root matches a pinned Google
      hardware attestation root (the pinned list is currently empty, so no
@@ -52,16 +51,6 @@ The allowlist and policy live in a config store (Postgres or DynamoDB); see
 
 The request and response shapes are in [API.md](API.md).
 
-## Not implemented yet
-
-- Revocation-list checking in `/verify`
-- The `max_patch_age_days` patch-level policy
-- Signed verdict tokens
-
-The `min_security_level` policy compares the attestation security level
-(Software < TrustedEnvironment < StrongBox); `keymasterSecurityLevel` is not
-checked.
-
 ## Implementation status
 
 Early scaffold. The pinned Google root list in
@@ -74,12 +63,22 @@ https://source.android.com/docs/security/keystore/attestation but has **not
 yet been validated against real device output**. Google's own reference
 implementation (Apache-2.0, Java/Bouncy Castle) lives at
 https://github.com/google/android-key-attestation and its successor
-https://github.com/android/keyattestation; treat that as the source of truth if
-this Python port disagrees with it. GrapheneOS's own
+https://github.com/android/keyattestation; it SHOULD be treated as the source
+of truth if this Python port disagrees with it. GrapheneOS's own
 [Auditor](https://github.com/GrapheneOS/Auditor) /
 [AttestationServer](https://github.com/GrapheneOS/AttestationServer) are the
 closest prior art, though built for device pairing, not a third-party
 relying-party API.
 
-**Do not deploy this in production until it has been tested against real
+**It MUST NOT be deployed in production until it has been tested against real
 attestation certificates from real GrapheneOS devices.**
+
+### Not implemented yet
+
+- Revocation-list checking in `/verify`
+- The `max_patch_age_days` patch-level policy
+- Signed verdict tokens
+
+The `min_security_level` policy compares the attestation security level
+(Software < TrustedEnvironment < StrongBox); `keymasterSecurityLevel` is not
+checked.
