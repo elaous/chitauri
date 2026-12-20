@@ -8,11 +8,16 @@ pass/fail signal:
 1. Is the hardware genuine and unmodified (root of trust intact)?
 2. Is the OS a Google-certified build?
 
-GrapheneOS passes (1) but deliberately fails (2), since it isn't Google's
+GrapheneOS passes (1) but deliberately fails (2) (Play Integrity's
+`ctsProfileMatch` / `MEETS_DEVICE_INTEGRITY` checks), since it isn't Google's
 own OS — even though it re-signs the boot image with a user-controlled key
 and its verified boot chain is intact. Banks and government apps that only
 check the bundled signal end up blocking a hardened, security-audited OS
 along with genuinely compromised devices.
+
+chitauri is intended as the missing piece between Android's hardware Key
+Attestation and apps (banks, government services) that currently only trust
+Play Integrity.
 
 ## The fix
 
