@@ -18,7 +18,7 @@ shoehorned into the Play Integrity fields.
 This is **not** a drop-in replacement for the Play Integrity *decryption*
 step (Play Integrity returns an encrypted/signed JWT you decrypt with
 Google-issued keys; this API returns plain JSON, optionally with its own
-signed `token` once that's implemented — see the Roadmap in `README.md`).
+signed `token` once that's implemented; see the [roadmap](roadmap.md)).
 It's the decoded *shape* that matches.
 
 ## Endpoints
@@ -51,7 +51,8 @@ whitespace; URL-safe or line-wrapped input is rejected with 400.
 for Play-Integrity-shaped parsers that expect the field to exist — this
 service doesn't itself attest app identity.
 
-Response (pass; no request can currently produce this, see README Status):
+Response (pass; no request can currently produce this, see
+[Implementation status](architecture.md#implementation-status)):
 
 ```json
 {

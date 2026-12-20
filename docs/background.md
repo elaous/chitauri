@@ -14,6 +14,11 @@ and its verified boot chain is intact. Banks and government apps that only
 check the bundled signal end up blocking a hardened, security-audited OS
 along with genuinely compromised devices.
 
+Concretely, Play Integrity's `ctsProfileMatch` / `MEETS_DEVICE_INTEGRITY`
+checks fail on any OS that isn't a Google-certified build. chitauri is
+intended as the missing piece between Android's hardware Key Attestation and
+apps (banks, government services) that currently only trust Play Integrity.
+
 ## The fix
 
 Android's hardware Key Attestation (not Play Integrity) exposes (1) on its
