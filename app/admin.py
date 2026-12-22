@@ -5,6 +5,7 @@ import secrets
 from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
@@ -40,7 +41,16 @@ class AdminRoute(APIRoute):
             await _enforce_rate_limit(request)
             key = request.headers.get("x-admin-api-key")
             if key is None:
-                raise HTTPException(422, "X-Admin-Api-Key header is required")
+                raise RequestValidationError(
+                    [
+                        {
+                            "type": "missing",
+                            "loc": ("header", "x-admin-api-key"),
+                            "msg": "Field required",
+                            "input": None,
+                        }
+                    ]
+                )
             _check_admin_key(key)
             return await handle(request)
 

@@ -86,6 +86,8 @@ def test_unauthenticated_body_is_never_read(client, monkeypatch, headers, status
         files={"file": ("keys.csv", b"x" * 1000)},
     )
     assert resp.status_code == status
+    if status == 422:
+        assert resp.json()["detail"][0]["loc"] == ["header", "x-admin-api-key"]
 
 
 def test_single_json_insert(client, store):

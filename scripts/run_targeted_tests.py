@@ -32,6 +32,7 @@ FULL_SUITE_EXACT = {
     "app/storage/factory.py",
     "tests/conftest.py",
     "tests/fakes.py",
+    "tests/test_attestation.py",
 }
 FULL_SUITE_PREFIXES = ("config/", "migrations/", ".github/")
 FULL_SUITE_EXACT.add("scripts/run_targeted_tests.py")

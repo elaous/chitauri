@@ -109,6 +109,26 @@ def test_valid_chain_passes():
     assert validate_chain([LEAF, INTERMEDIATE, ROOT], [ROOT]).reasons == []
 
 
+def test_certificate_not_signed_by_its_issuer_fails():
+    leaf = _cert(DEVICE_KEY, OTHER_KEY)
+    intermediate = _cert(INTERMEDIATE_KEY, OTHER_KEY, ca=True)
+    assert validate_chain([leaf, INTERMEDIATE, ROOT], [ROOT]).reasons == [
+        "Signature check failed: certificate 0 not signed by 1"
+    ]
+    assert validate_chain([LEAF, intermediate, ROOT], [ROOT]).reasons == [
+        "Signature check failed: certificate 1 not signed by 2"
+    ]
+
+
+def test_not_yet_valid_certificate_fails():
+    early = NOW - timedelta(days=30)
+    result = validate_chain([LEAF, INTERMEDIATE, ROOT], [ROOT], now=early)
+    assert result.reasons == [
+        "Certificate 0 is expired or not yet valid",
+        "Certificate 1 is expired or not yet valid",
+    ]
+
+
 def test_unpinned_root_fails():
     other = _cert(OTHER_KEY, OTHER_KEY, ca=True)
     assert not validate_chain([LEAF, INTERMEDIATE, ROOT], [other]).valid
