@@ -2,9 +2,11 @@
 
 The OS allowlist (`os_profiles` and `verified_boot_keys` tables) needs real
 `verifiedBootKey` SHA-256 hashes, one row per supported OS + device + release.
-GrapheneOS publishes signing key fingerprints for each release; there is no
-public API for this today, so maintaining it will initially be a
-manual/scripted process against their release notes and repo. This is the main
+GrapheneOS publishes these fingerprints in its
+[attestation compatibility guide](https://grapheneos.org/articles/attestation-compatibility-guide).
+They are the hex form of the `verifiedBootKey` field and MUST be stored as
+published, without hashing them again. Maintaining the list will initially be a
+manual/scripted process. This is the main
 ongoing maintenance burden of running this service; see
 [background.md](background.md).
 

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 
 import pytest
 from fastapi.testclient import TestClient
@@ -37,7 +36,7 @@ def _verify(monkeypatch, *, level: int, policy: dict) -> dict:
         display_name="GrapheneOS",
         expected_verified_boot_state="SelfSigned",
         verified_boot_keys=[
-            VerifiedBootKeyData(verified_boot_key_sha256=hashlib.sha256(BOOT_KEY).hexdigest())
+            VerifiedBootKeyData(verified_boot_key_sha256=BOOT_KEY.hex())
         ],
     )
     store.policy.update(policy)

@@ -73,6 +73,23 @@ def test_admin_rejects_missing_key(client):
     assert resp.status_code == 422
 
 
+@pytest.mark.parametrize("headers,status", [({"X-Admin-Api-Key": "wrong"}, 401), ({}, 422)])
+def test_unauthenticated_body_is_never_read(client, monkeypatch, headers, status):
+    async def _fail(self):
+        raise AssertionError("body was read before authentication")
+        yield
+
+    monkeypatch.setattr("starlette.requests.Request.stream", _fail)
+    resp = client.post(
+        "/admin/verified-boot-keys/import",
+        headers=headers,
+        files={"file": ("keys.csv", b"x" * 1000)},
+    )
+    assert resp.status_code == status
+    if status == 422:
+        assert resp.json()["detail"][0]["loc"] == ["header", "x-admin-api-key"]
+
+
 def test_single_json_insert(client, store):
     resp = client.post(
         "/admin/verified-boot-keys",

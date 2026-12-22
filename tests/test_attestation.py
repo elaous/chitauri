@@ -82,6 +82,55 @@ def test_synthetic_round_trip():
     assert int(tee["osPatchLevel"]) == 20260901
 
 
+def _der(tag: bytes, *parts: bytes) -> bytes:
+    body = b"".join(parts)
+    size = bytes([len(body)]) if len(body) < 128 else b"\x81" + bytes([len(body)])
+    return tag + size + body
+
+
+def _explicit_tag(number: int, value: bytes) -> bytes:
+    return _der(bytes([0xBF, 0x80 | (number >> 7), number & 0x7F]), value)
+
+
+def test_decodes_hand_encoded_aosp_structure():
+    """Bytes are built without the app schema, so a wrong schema cannot agree."""
+    integer_400, tee = b"\x02\x02\x01\x90", b"\x0a\x01\x01"
+    root_of_trust = _der(
+        b"\x30",
+        _der(b"\x04", b"\x01" * 32),
+        b"\x01\x01\xff",
+        b"\x0a\x01\x01",
+        _der(b"\x04", b"\x00" * 32),
+    )
+    encoded = _der(
+        b"\x30",
+        integer_400,
+        tee,
+        integer_400,
+        tee,
+        _der(b"\x04", b"nonce"),
+        _der(b"\x04"),
+        _der(b"\x30", _explicit_tag(724, _der(b"\x04", b"\x02" * 32))),
+        _der(
+            b"\x30",
+            _der(b"\xa4", b"\x31\x03\x02\x01\x20"),
+            _der(b"\xa7", b"\x05\x00"),
+            _explicit_tag(704, root_of_trust),
+            _explicit_tag(723, _der(b"\x04", b"imei")),
+        ),
+    )
+
+    from pyasn1.codec.der.decoder import decode as der_decode
+
+    decoded, rest = der_decode(encoded, asn1Spec=KeyDescription())
+    assert rest == b""
+    assert int(decoded["attestationSecurityLevel"]) == 1
+    assert bytes(decoded["softwareEnforced"]["moduleHash"]) == b"\x02" * 32
+    root = decoded["teeEnforced"]["rootOfTrust"]
+    assert int(root["verifiedBootState"]) == 1
+    assert bool(root["deviceLocked"]) is True
+
+
 @pytest.mark.skipif(not FIXTURE.exists(), reason="No real attestation fixture yet")
 def test_parse_real_fixture():
     der_bytes = FIXTURE.read_bytes()

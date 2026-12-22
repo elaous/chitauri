@@ -10,8 +10,7 @@ most valuable contributions right now are:
   specific OS + device + release combinations, with a citation to where you
   independently verified the hash (see `config/allowlist.yaml` and
   `docs/API.md#importing-allowlist-data`).
-- Chain validation hardening (`app/chain.py` is an intentionally minimal
-  stub that checks signatures and the root pin only).
+- Chain validation hardening (`app/chain.py` does not check revocation yet).
 - Bug reports and fixes against real device output.
 
 ## Development setup

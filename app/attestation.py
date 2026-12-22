@@ -7,7 +7,7 @@ from cryptography import x509
 from pyasn1.codec.der.decoder import decode as der_decode
 from pyasn1.type import namedtype, tag, univ
 
-ATTESTATION_EXTENSION_OID = x509.ObjectIdentifier("1.3.6.1.4.1.11129.2.1.17")
+from app.constants import ATTESTATION_EXTENSION_OID
 
 _CTX = tag.tagClassContext
 _CONS = tag.tagFormatConstructed
@@ -47,7 +47,7 @@ class RootOfTrust(univ.Sequence):
     componentType = namedtype.NamedTypes(
         namedtype.NamedType("verifiedBootKey", univ.OctetString()),
         namedtype.NamedType("deviceLocked", univ.Boolean()),
-        namedtype.NamedType("verifiedBootState", univ.Integer()),
+        namedtype.NamedType("verifiedBootState", univ.Enumerated()),
         namedtype.OptionalNamedType("verifiedBootHash", univ.OctetString()),
     )
 
@@ -61,13 +61,19 @@ def _opt(name: str, tag_number: int, component=None):
 
 
 class AuthorizationList(univ.Sequence):
+    """Union of attestation versions 1 to 500; an unlisted tag fails decoding."""
+
     componentType = namedtype.NamedTypes(
         _opt("purpose", 1, univ.SetOf(componentType=univ.Integer())),
         _opt("algorithm", 2),
         _opt("keySize", 3),
+        _opt("blockMode", 4, univ.SetOf(componentType=univ.Integer())),
         _opt("digest", 5, univ.SetOf(componentType=univ.Integer())),
         _opt("padding", 6, univ.SetOf(componentType=univ.Integer())),
+        _opt("callerNonce", 7, univ.Null()),
+        _opt("minMacLength", 8),
         _opt("ecCurve", 10),
+        _opt("mlDsaVariant", 11),
         _opt("rsaPublicExponent", 200),
         _opt("mgfDigest", 203, univ.SetOf(componentType=univ.Integer())),
         _opt("rollbackResistance", 303, univ.Null()),
@@ -76,6 +82,7 @@ class AuthorizationList(univ.Sequence):
         _opt("originationExpireDateTime", 401),
         _opt("usageExpireDateTime", 402),
         _opt("usageCountLimit", 405),
+        _opt("userSecureId", 502),
         _opt("noAuthRequired", 503, univ.Null()),
         _opt("userAuthType", 504),
         _opt("authTimeout", 505),
@@ -83,8 +90,10 @@ class AuthorizationList(univ.Sequence):
         _opt("trustedUserPresenceRequired", 507, univ.Null()),
         _opt("trustedConfirmationRequired", 508, univ.Null()),
         _opt("unlockedDeviceRequired", 509, univ.Null()),
+        _opt("allApplications", 600, univ.Null()),
         _opt("creationDateTime", 701),
         _opt("origin", 702),
+        _opt("rollbackResistant", 703, univ.Null()),
         _opt("rootOfTrust", 704, RootOfTrust()),
         _opt("osVersion", 705),
         _opt("osPatchLevel", 706),
@@ -100,15 +109,17 @@ class AuthorizationList(univ.Sequence):
         _opt("vendorPatchLevel", 718),
         _opt("bootPatchLevel", 719),
         _opt("deviceUniqueAttestation", 720, univ.Null()),
+        _opt("attestationIdSecondImei", 723, univ.OctetString()),
+        _opt("moduleHash", 724, univ.OctetString()),
     )
 
 
 class KeyDescription(univ.Sequence):
     componentType = namedtype.NamedTypes(
         namedtype.NamedType("attestationVersion", univ.Integer()),
-        namedtype.NamedType("attestationSecurityLevel", univ.Integer()),
+        namedtype.NamedType("attestationSecurityLevel", univ.Enumerated()),
         namedtype.NamedType("keymasterVersion", univ.Integer()),
-        namedtype.NamedType("keymasterSecurityLevel", univ.Integer()),
+        namedtype.NamedType("keymasterSecurityLevel", univ.Enumerated()),
         namedtype.NamedType("attestationChallenge", univ.OctetString()),
         namedtype.NamedType("uniqueId", univ.OctetString()),
         namedtype.NamedType("softwareEnforced", AuthorizationList()),
@@ -151,6 +162,8 @@ def parse_leaf_certificate(der_bytes: bytes) -> ParsedAttestation:
         raise AttestationParseError(
             "Certificate has no attestation extension — not a Key Attestation cert"
         ) from e
+    except Exception as e:  # malformed extensions raise various error types
+        raise AttestationParseError("Certificate extensions are malformed") from e
 
     raw = ext.value.value  # OCTET STRING containing the DER-encoded KeyDescription
 

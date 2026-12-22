@@ -10,7 +10,7 @@ limiter = Limiter(key_func=get_remote_address)
 
 
 def enforce(rate: str, *, scope: str):
-    """Per-client-IP rate limit dependency. Place before auth dependencies."""
+    """Per-client-IP rate limit check. Run it before auth."""
     limit_item = limits.parse(rate)
 
     async def _dependency(request: Request) -> None:
