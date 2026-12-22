@@ -39,7 +39,11 @@ IGNORED_PREFIXES = ("docs/",)
 IGNORED_SUFFIXES = (".md",)
 
 EXPLICIT_MAP = {
-    "app/attestation.py": ["tests/test_attestation.py", "tests/test_verify_device_locked.py"],
+    "app/attestation.py": [
+        "tests/test_attestation.py",
+        "tests/test_chain.py",
+        "tests/test_verify_device_locked.py",
+    ],
     "app/storage/dynamodb_store.py": ["tests/test_storage_dynamodb.py"],
     "app/storage/postgres_store.py": ["tests/test_storage_postgres.py"],
     "scripts/import_verified_boot_keys.py": ["tests/test_import_utils.py"],

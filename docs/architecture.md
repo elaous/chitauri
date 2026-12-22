@@ -37,10 +37,18 @@ The allowlist and policy live in a config store (Postgres or DynamoDB); see
    - Validates the chain signatures and that the root matches a pinned Google
      hardware attestation root (the pinned list is currently empty, so no
      chain can pass this check)
+   - Requires every intermediate to be a CA that may sign certificates, and
+     rejects a chain with an attestation extension anywhere but the leaf. This
+     stops an attested device key from issuing a forged attestation. It also
+     rejects chains through an attested `PURPOSE_ATTEST_KEY` key
+   - Requires certificates to be within their validity period. Factory chains
+     under Google's `SERIALNUMBER=f92009e853b6b045` root are exempt, because
+     [Google keeps trusting them](https://developer.android.com/privacy-and-security/security-key-attestation)
+     after they expire; remotely provisioned chains are never exempt
    - Parses the attestation extension (OID `1.3.6.1.4.1.11129.2.1.17`)
    - Confirms `deviceLocked == true` when the OS profile sets
      `require_device_locked` (both shipped profiles do)
-   - Confirms the `verifiedBootKey` hash is in the allowlist for the claimed OS
+   - Confirms the `verifiedBootKey` value is in the allowlist for the claimed OS
    - Confirms `verifiedBootState` matches what's expected for that OS
      (`SelfSigned` for GrapheneOS re-signed with a user key, `Verified` for
      stock/Google-certified builds)
@@ -76,6 +84,7 @@ attestation certificates from real GrapheneOS devices.**
 ### Not implemented yet
 
 - Revocation-list checking in `/verify`
+- Matching of issuer and subject names along the chain
 - The `max_patch_age_days` patch-level policy
 - Signed verdict tokens
 

@@ -103,7 +103,7 @@ Response (fail) — `deviceIntegrity.deviceRecognitionVerdict` is empty and
 
 | Value | Meaning here |
 |---|---|
-| `MEETS_DEVICE_INTEGRITY` | Certificate chain signatures and pinned-root check passed (a stub: no validity, revocation or path checks) and the verified boot key is in the OS allowlist |
+| `MEETS_DEVICE_INTEGRITY` | Certificate chain checks passed (signatures, pinned root, CA constraints and validity; revocation is not checked) and the verified boot key is in the OS allowlist |
 | `MEETS_STRONG_INTEGRITY` | Also backed by StrongBox, not just a TEE |
 | *(empty list)* | Failed one or more checks — see `deviceAttestation.reasons` |
 
@@ -152,6 +152,9 @@ JSON shape (single or array elements):
   "verified_boot_key_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 }
 ```
+
+`verified_boot_key_sha256` is the attestation's `verifiedBootKey` field in hex,
+as published by the OS vendor; it MUST NOT be hashed again.
 
 CSV columns: `os_id,device,release,verified_boot_key_sha256`. `os_id` can be
 omitted from the file if every row is for the same OS — pass
@@ -205,6 +208,12 @@ notably, the limit is enforced via a dependency that always runs *before*
 the API-key check (`app/rate_limit.py`'s `enforce()`, not the usual
 `@limiter.limit` decorator), so repeated wrong-key attempts count against
 the limit instead of being rejected for free.
+
+The client IP is the address of the connecting socket. Behind a reverse proxy
+every client shares the proxy's address, so the proxy MUST set
+`X-Forwarded-For` and uvicorn MUST be told to trust it, e.g.
+`--forwarded-allow-ips <proxy address>`. The value MUST NOT be `*` when
+clients can reach uvicorn directly, because they could then choose their own IP.
 
 ## Storage backends
 

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 
 from fastapi.testclient import TestClient
 
@@ -14,7 +13,7 @@ from app.storage import OSProfileData, VerifiedBootKeyData, get_store
 from tests.fakes import InMemoryConfigStore
 
 VERIFIED_BOOT_KEY = b"\x01" * 32
-VERIFIED_BOOT_KEY_SHA256 = hashlib.sha256(VERIFIED_BOOT_KEY).hexdigest()
+VERIFIED_BOOT_KEY_SHA256 = VERIFIED_BOOT_KEY.hex()
 
 
 def _fake_parsed(*, challenge: str, device_locked: bool | None) -> ParsedAttestation:

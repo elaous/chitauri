@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import secrets
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, UploadFile
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
 from app.import_utils import group_by_os_id, parse_csv_rows, parse_json_rows
@@ -11,10 +13,10 @@ from app.rate_limit import enforce
 from app.settings import settings
 from app.storage import ConfigStore, ConfigValidationError, get_store
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+_enforce_rate_limit = enforce(settings.rate_limit_admin, scope="admin")
 
 
-async def require_admin(x_admin_api_key: str = Header(...)) -> None:
+def _check_admin_key(x_admin_api_key: str) -> None:
     if not settings.admin_api_key:
         raise HTTPException(503, "Admin API is disabled (ADMIN_API_KEY is not set)")
     if not secrets.compare_digest(
@@ -23,12 +25,34 @@ async def require_admin(x_admin_api_key: str = Header(...)) -> None:
         raise HTTPException(401, "Invalid admin API key")
 
 
-def _admin_dependencies() -> list:
-    # Rate limit must precede auth so failed auth attempts are counted.
-    return [
-        Depends(enforce(settings.rate_limit_admin, scope="admin")),
-        Depends(require_admin),
-    ]
+async def require_admin(x_admin_api_key: str = Header(...)) -> None:
+    _check_admin_key(x_admin_api_key)
+
+
+class AdminRoute(APIRoute):
+    """Limits and authenticates before FastAPI reads the body for dependencies."""
+
+    def get_route_handler(self) -> Callable:
+        handle = super().get_route_handler()
+
+        async def guarded(request: Request):
+            # Rate limit must precede auth so failed auth attempts are counted.
+            await _enforce_rate_limit(request)
+            key = request.headers.get("x-admin-api-key")
+            if key is None:
+                raise HTTPException(422, "X-Admin-Api-Key header is required")
+            _check_admin_key(key)
+            return await handle(request)
+
+        return guarded
+
+
+router = APIRouter(
+    prefix="/admin",
+    tags=["admin"],
+    route_class=AdminRoute,
+    dependencies=[Depends(require_admin)],
+)
 
 
 class OSProfileIn(BaseModel):
@@ -78,7 +102,7 @@ async def _insert_grouped(
     return ImportResult(received=received, added=sum(by_os_id.values()), by_os_id=by_os_id)
 
 
-@router.post("/os-profiles", dependencies=_admin_dependencies())
+@router.post("/os-profiles")
 async def upsert_os_profile(
     profile: OSProfileIn, store: ConfigStore = Depends(get_store)
 ) -> dict[str, str]:
@@ -91,7 +115,7 @@ async def upsert_os_profile(
     return {"status": "ok", "id": profile.id}
 
 
-@router.post("/verified-boot-keys", dependencies=_admin_dependencies())
+@router.post("/verified-boot-keys")
 async def add_verified_boot_key(
     key: VerifiedBootKeyIn, store: ConfigStore = Depends(get_store)
 ) -> ImportResult:
@@ -102,7 +126,7 @@ async def add_verified_boot_key(
     return await _insert_grouped(store, grouped)
 
 
-@router.post("/verified-boot-keys/bulk", dependencies=_admin_dependencies())
+@router.post("/verified-boot-keys/bulk")
 async def add_verified_boot_keys_bulk(
     keys: list[VerifiedBootKeyIn], store: ConfigStore = Depends(get_store)
 ) -> ImportResult:
@@ -114,7 +138,7 @@ async def add_verified_boot_keys_bulk(
     return await _insert_grouped(store, grouped)
 
 
-@router.post("/verified-boot-keys/import", dependencies=_admin_dependencies())
+@router.post("/verified-boot-keys/import")
 async def import_verified_boot_keys_csv(
     file: UploadFile,
     default_os_id: str | None = Query(
@@ -138,7 +162,7 @@ async def import_verified_boot_keys_csv(
     return await _insert_grouped(store, group_by_os_id(rows))
 
 
-@router.post("/verified-boot-keys/import/row", dependencies=_admin_dependencies())
+@router.post("/verified-boot-keys/import/row")
 async def import_verified_boot_key_csv_row(
     request: Request,
     default_os_id: str | None = Query(

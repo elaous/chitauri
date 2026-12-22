@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 import logging
 import secrets
 import threading
@@ -182,10 +181,11 @@ async def verify(
 
     known_keys = {key.verified_boot_key_sha256 for key in profile.verified_boot_keys}
     if parsed.verified_boot_key is not None:
-        key_hash = hashlib.sha256(parsed.verified_boot_key).hexdigest()
-        if known_keys and key_hash not in known_keys:
+        # The field already holds a hash; published fingerprints match it directly.
+        boot_key = parsed.verified_boot_key.hex()
+        if known_keys and boot_key not in known_keys:
             reasons.append(
-                f"verifiedBootKey hash {key_hash} not in allowlist for {profile.display_name}"
+                f"verifiedBootKey {boot_key} not in allowlist for {profile.display_name}"
             )
         elif not known_keys:
             reasons.append(
